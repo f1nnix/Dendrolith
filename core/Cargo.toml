@@ -1,0 +1,45 @@
+# Dendrolith's core: what it knows of git, and the Crux app over it. See ../CLAUDE.md.
+[workspace]
+resolver = "3"
+members = ["dendrolith-lang", "dendrolith-git", "dendrolith-app", "dendrolith-runtime", "dendrolith-ffi"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+dendrolith-lang = { path = "dendrolith-lang" }
+dendrolith-git = { path = "dendrolith-git" }
+dendrolith-app = { path = "dendrolith-app" }
+dendrolith-runtime = { path = "dendrolith-runtime" }
+
+crux_core = "0.20"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+memchr = "2"
+fancy-regex = "0.16"
+notify = "8"
+tempfile = "3"
+uniffi = "0.32"
+
+[workspace.lints.clippy]
+single_range_in_vec_init = "allow"
+too_many_arguments = "allow"
+needless_range_loop = "allow"
+should_implement_trait = "allow"
+type_complexity = "allow"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+debug = "line-tables-only"

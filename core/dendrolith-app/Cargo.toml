@@ -1,0 +1,17 @@
+[package]
+name = "dendrolith-app"
+description = "The app without a window: repositories, places, commands, as a Crux app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dendrolith-git.workspace = true
+dendrolith-lang.workspace = true
+crux_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

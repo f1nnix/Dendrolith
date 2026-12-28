@@ -1,0 +1,6 @@
+/target
+/core/target
+/macos/build
+/macos/.build
+/macos/Sources/Dendrolith/Core
+.DS_Store

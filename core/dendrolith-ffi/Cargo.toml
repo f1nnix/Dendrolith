@@ -1,0 +1,27 @@
+[package]
+name = "dendrolith-ffi"
+description = "The core for a native shell, through UniFFI"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "dendrolith_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen-swift"
+path = "src/bin/uniffi-bindgen-swift.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+dendrolith-app.workspace = true
+dendrolith-runtime.workspace = true
+uniffi.workspace = true
+
+[lints]
+workspace = true

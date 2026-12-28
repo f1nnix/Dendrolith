@@ -1,0 +1,16 @@
+[package]
+name = "dendrolith-git"
+description = "Asks git and understands what it says"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+memchr.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,142 @@
+File
+	New Window | file.new-window | alt+cmd+n
+	Open… | file.open | cmd+o
+	Open Quickly… | palette.known | shift+cmd+o
+	Open Recent @recent
+	-
+	New Repository… | file.create | cmd+n
+	Clone… | file.clone | shift+cmd+n
+	-
+	Close Window | file.close | cmd+w
+	-
+	Show in Finder | repo.reveal | alt+cmd+r
+	Open in Terminal | repo.terminal | shift+cmd+t
+	Open in Editor | repo.editor | shift+cmd+e
+	Copy Path | repo.copy-path
+Edit
+	Undo Git Action | git.undo | alt+cmd+z
+	-
+	Undo | edit.undo | cmd+z
+	Redo | edit.redo | shift+cmd+z
+	-
+	Cut | edit.cut | cmd+x
+	Copy | edit.copy | cmd+c
+	Paste | edit.paste | cmd+v
+	Select All | edit.select-all | cmd+a
+	-
+	Find… | view.find | cmd+f
+View
+	Changes | go.changes | cmd+1
+	History | go.history | cmd+2
+	Reflog | go.reflog | cmd+3
+	-
+	All Repositories | go.all | cmd+0
+	Next Repository | go.next | alt+cmd+down
+	Previous Repository | go.prev | alt+cmd+up
+	Parent Repository | go.parent | alt+cmd+left
+	-
+	Back | go.back | cmd+[
+	Forward | go.forth | cmd+]
+	-
+	Hide Changes of Blanks | set.blank
+	More Lines Around | page.context 1 | alt+cmd+=
+	Fewer Lines Around | page.context -1 | alt+cmd+-
+	Fold All Files | page.fold-all
+	Unfold All Files | page.unfold-all
+	-
+	Sidebar | view.sidebar | ctrl+cmd+s
+	Refresh | view.refresh | cmd+r
+	Enter Full Screen | shell.fullscreen | ctrl+cmd+f
+Repository
+	Fetch | repo.fetch | shift+cmd+f
+	Pull | repo.pull | shift+cmd+down
+	Push | repo.push | shift+cmd+up
+	Pull and Push | repo.sync | shift+cmd+y
+	Force Push… | repo.push-force
+	-
+	Fetch in All | all.fetch
+	Pull in All | all.pull
+	Push in All | all.push
+	-
+	Submodules
+		Add Submodule… | sub.add
+		Get Submodules | sub.get
+		Put Submodules at Their Pins… | sub.pins
+		Take the Newest from Remote | sub.newest
+		Copy Addresses from .gitmodules | sub.sync
+		-
+		Take the Pin into the Parent | sub.take
+		Go Back to the Pin… | sub.pin
+		Get onto a Branch | sub.attach
+		Remove Submodule… | sub.remove
+	Working Copies
+		Add Working Copy… | tree.add
+		Remove Working Copy… | tree.remove
+	Git Flow
+		Set Up… | flow.setup
+		-
+		Start Feature… | flow.start feature
+		Start Release… | flow.start release
+		Start Hotfix… | flow.start hotfix
+		Finish Branch… | flow.finish
+	-
+	Add Remote… | remote.add
+	Apply Patch… | repo.patch
+	Clean Up | repo.gc
+Changes
+	Commit | commit.now | cmd+return
+	Commit and Push | commit.push | alt+cmd+return
+	Change the Last Commit | commit.amend | shift+cmd+a
+	Sign Off | commit.signoff
+	Skip Hooks | commit.bare
+	Take the Pointer into Parents | set.pointers
+	-
+	Stage or Unstage | file.toggle | shift+cmd+s
+	Stage All | file.stage-all | alt+cmd+s
+	Unstage All | file.unstage-all | alt+shift+cmd+s
+	Discard… | file.discard | cmd+backspace
+	-
+	Stash… | stash.save | shift+cmd+h
+	Take the Last Stash | stash.pop | alt+shift+cmd+h
+	-
+	File History | file.history | alt+cmd+l
+	Blame | file.blame | alt+cmd+b
+	Open File | file.open-file | cmd+down
+	Export as Patch… | file.export
+Branch
+	New Branch… | branch.new | cmd+b
+	Switch to Branch… | palette.branches | shift+cmd+b
+	Same Branch in All… | branch.everywhere | ctrl+cmd+b
+	-
+	Merge into Current… | palette.merge | shift+cmd+m
+	Rebase Current onto… | palette.rebase | shift+cmd+r
+	Rename… | branch.rename
+	Delete… | branch.delete
+	-
+	Publish | branch.publish
+	Compare with Main | branch.compare
+Commit
+	Check Out | log.checkout
+	New Branch Here… | log.branch
+	New Tag Here… | log.tag | alt+cmd+t
+	-
+	Cherry-Pick | log.pick
+	Revert | log.revert
+	Reset Branch to Here… | log.reset
+	-
+	Edit Message… | log.reword
+	Squash into Parent | log.squash
+	Drop… | log.drop
+	Move Up | log.up
+	Move Down | log.down
+	-
+	Compare Two | log.compare
+	Copy Commit Name | log.copy | shift+cmd+c
+	Export as Patch… | log.export
+	-
+	Undo Last Commit | commit.undo | shift+cmd+u
+Window
+	Quick Actions… | palette.commands | cmd+k
+	Files… | palette.files | cmd+t
+	-
+	Minimize | shell.minimize | cmd+m
