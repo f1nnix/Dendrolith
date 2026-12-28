@@ -202,10 +202,10 @@ pub fn parse(raw: Vec<u8>) -> Diff {
             d.hunks.push(Hunk { old: o, old_len: ol, new: n, new_len: nl, place: text(p.next().unwrap_or_default()), lines: k..k });
             f.hunks.end = d.hunks.len();
         } else if let Some(r) = l.strip_prefix(b"--- ") {
-            if let Some(s) = side(r) {
-                if f.letter == b'D' {
-                    f.path = s;
-                }
+            if let Some(s) = side(r)
+                && f.letter == b'D'
+            {
+                f.path = s;
             }
         } else if let Some(r) = l.strip_prefix(b"+++ ") {
             if let Some(s) = side(r) {

@@ -22,6 +22,7 @@ macos/test.sh [part …]                # the program tries itself; parts are in
 macos/test.sh perf                    # numbers; needs the release build
 cd core && cargo test --workspace     # with real git in folders of their own
 macos/bundle.sh [--release]           # target/Dendrolith.app
+macos/package.sh                      # target/dist/Dendrolith-<version>.dmg
 ```
 
 - `test.sh` makes repositories of its own (`made.sh`, `big.py` for perf) with settings, a git config and remotes of their own, never takes the focus, and answers no dialog: a question nobody waited for is a failure. Never try anything on a real repository.
@@ -38,6 +39,14 @@ macos/bundle.sh [--release]           # target/Dendrolith.app
 - In a measurement ask for one row, not for all: 10,000 through the FFI take 27 ms.
 - Text on the screen is English in the code, `L("…")` in Swift and `t("…")` in Rust; Russian is in `core/dendrolith-app/strings/ru.json`, plurals as `one|few|many`.
 - A closure given to a system API that calls it on another thread is `@Sendable`, or the program falls.
+
+## Releases
+
+- Pushes to `main` are tested, built and signed by GitHub Actions; a tag `v<version>` is also notarized and released (`macos/package.sh`, `.github/workflows/ci.yml`). Before the tests of a push are green, no tag.
+- The app in the image is the one that went through `test.sh`, in English and in Russian. Its pictures and reports are in the run's `Dendrolith-tests`.
+- The five secrets for it are named at the top of `ci.yml`. The user puts them in with `macos/set-secrets.sh`, in a terminal of their own.
+- To release: set `version` in `core/Cargo.toml`, `cargo check` in `core` so that `Cargo.lock` has it too, commit, push, then `git tag v<version> && git push origin v<version>`.
+- `cargo clippy --workspace --all-targets -- -D warnings` in `core` before a push.
 
 ## Look
 

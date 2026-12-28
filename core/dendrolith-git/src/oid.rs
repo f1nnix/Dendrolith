@@ -23,7 +23,7 @@ impl Oid {
             return None;
         }
         let mut b = [0; 32];
-        for (i, p) in hex.chunks_exact(2).enumerate() {
+        for (i, p) in hex.as_chunks::<2>().0.iter().enumerate() {
             b[i] = digit(p[0])? << 4 | digit(p[1])?;
         }
         Some(Oid(b))
@@ -71,7 +71,7 @@ mod tests {
         let s = "0123456789abcdef0123456789abcdef01234567";
         let o = Oid::parse(s).unwrap();
         assert_eq!((o.to_string().as_str(), o.short().as_str()), (s, "01234567"));
-        assert!(o.begins("0123ABC") == false && o.begins("01234") && o.begins(""));
+        assert!(!o.begins("0123ABC") && o.begins("01234") && o.begins(""));
         assert!(Oid::parse("xyz").is_none() && Oid::NONE.is_none());
         let long = "ab".repeat(32);
         assert_eq!(Oid::parse(&long).unwrap().to_string(), long);

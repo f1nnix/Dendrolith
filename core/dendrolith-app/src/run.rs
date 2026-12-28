@@ -108,12 +108,7 @@ fn move_to(m: &mut Model, window: u32, at: At, place: Place) -> Cmd {
 }
 
 pub fn go_changes(m: &mut Model, window: u32) -> Cmd {
-    let Some(w) = m.win(window) else { return done() };
-    // Where there are conflicts, if they are elsewhere.
-    let at = match w.at {
-        At::One(id) => At::One(id),
-        At::All => At::All,
-    };
+    let Some(at) = m.win(window).map(|w| w.at) else { return done() };
     go(m, window, at, Some(Place::Changes))
 }
 

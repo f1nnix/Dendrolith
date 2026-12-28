@@ -687,7 +687,7 @@ fn words(x: &Stash) -> (&str, &str) {
 /// Names with slashes as folders; a folder of one isn't made.
 fn tree(w: &Win, names: &[&str], group: bool, key: &str, depth: u32, out: &mut Vec<SideRow>, mut make: impl FnMut(usize, String, u32) -> SideRow) {
     let mut all: Vec<(usize, &str)> = names.iter().copied().enumerate().collect();
-    all.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    all.sort_by_key(|a| a.1.to_lowercase());
     branch(w, &all, "", group, key, depth, out, &mut make);
 }
 
