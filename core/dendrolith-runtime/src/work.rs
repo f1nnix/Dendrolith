@@ -197,8 +197,9 @@ pub fn ask(op: &AskOp) -> Told {
             (*id, pin, apart)
         })),
         AskOp::Log { dir, spec, most, stop } => told(log::read(dir, spec, *most, stop).map(|l| Told::Log(Arc::new(l)))),
-        AskOp::Logs { dirs, most, stop } => {
-            let all: Vec<(u32, Arc<Log>)> = each(dirs, |(id, dir)| (*id, log::read(dir, &Default::default(), *most, stop).ok()))
+        AskOp::Logs { dirs, own, most, stop } => {
+            let spec = log::Spec { own: *own, ..Default::default() };
+            let all: Vec<(u32, Arc<Log>)> = each(dirs, |(id, dir)| (*id, log::read(dir, &spec, *most, stop).ok()))
                 .into_iter()
                 .filter_map(|(id, l)| Some((id, Arc::new(l?))))
                 .collect();

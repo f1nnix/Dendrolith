@@ -753,6 +753,104 @@ fn looking_through_history() {
 }
 
 #[test]
+fn only_what_a_branch_did_itself() {
+    let p = Place::new();
+    let r = p.repo("r");
+    // Each a minute after the one before, so that their order is certain.
+    let now = std::cell::Cell::new(1_900_000_000u64);
+    let dated = |args: &[&str]| {
+        now.set(now.get() + 60);
+        let at = format!("{} +0000", now.get());
+        let o = Command::new("git").current_dir(&r).args(args).envs([("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_AUTHOR_DATE", at.as_str()), ("GIT_COMMITTER_DATE", at.as_str())]).output().unwrap();
+        assert!(o.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    };
+    let commit = |name: &str| {
+        put(&r.join(format!("{name}.txt")), name);
+        git(&r, &["add", "-A"]);
+        dated(&["commit", "-q", "-m", name]);
+    };
+    commit("Begin");
+    git(&r, &["checkout", "-q", "-b", "topic"]);
+    commit("Topic 1");
+    commit("Topic 2");
+    let topic = git(&r, &["rev-parse", "HEAD"]);
+    git(&r, &["checkout", "-q", "main"]);
+    commit("Main 1");
+    dated(&["merge", "-q", "--no-ff", "-m", "Merge topic", "topic"]);
+    commit("Main 2");
+    git(&r, &["checkout", "-q", "-b", "next"]);
+    commit("Next 1");
+    git(&r, &["checkout", "-q", "main"]);
+    let mut d = Drive::open(&r);
+    let id = d.id("r");
+    let on = |d: &Drive| dendrolith_app::run::state(&d.e.model, d.w, "view.own");
+    // It is about the history only.
+    d.run("view.own", "");
+    assert!(!on(&d).0 && !on(&d).1);
+    d.run("go.history", "");
+    let all = ["Next 1", "Main 2", "Merge topic", "Main 1", "Topic 2", "Topic 1", "Begin"];
+    assert_eq!(d.log(), all);
+    // The picked commit came with a merge: that merge is picked instead.
+    d.run("log.select", "4");
+    d.run("view.own", "");
+    assert_eq!(d.log(), ["Main 2", "Merge topic", "Main 1", "Begin"]);
+    let s = d.state();
+    assert_eq!((s.own, s.can_own, s.straight, s.of.as_str(), s.page.head.title.as_str(), s.show_row), (true, true, true, "main", "Main 1", 2));
+    assert!(on(&d).0 && on(&d).1);
+    // Another branch, also only itself; and the choice stays.
+    d.run("go.branch", &format!("{id} topic"));
+    assert_eq!((d.log(), d.state().of.as_str()), (vec!["Topic 2".to_string(), "Topic 1".into(), "Begin".into()], "topic"));
+    d.run("go.branch", &format!("{id} next"));
+    assert_eq!(d.log(), ["Next 1", "Main 2", "Merge topic", "Main 1", "Begin"]);
+    // A merge is still known as one: nothing under it is rewritten.
+    d.run("go.history", "");
+    let head = git(&r, &["rev-parse", "HEAD"]);
+    d.run("log.select", "2");
+    d.answers = vec![Answer::Button(0)].into();
+    d.run("log.drop", "");
+    assert_eq!((git(&r, &["rev-parse", "HEAD"]), d.asked.len()), (head, 1));
+    // The reflog and a file are of everything, as before.
+    d.run("go.reflog", "");
+    assert!(!on(&d).0 && !d.state().can_own);
+    // A commit that somebody asks for is shown, whatever that takes.
+    d.run("go.commit", &format!("{id} {topic}"));
+    assert_eq!((d.log().len(), d.state().own, d.state().page.head.title.as_str()), (7, false, "Topic 2"));
+    d.run("view.own", "");
+    d.run("log.search", "main");
+    assert_eq!(d.log(), ["Main 2", "Main 1"]);
+    d.run("log.search", "");
+    d.run("view.own", "");
+    assert_eq!(d.log(), all);
+    // It begins as it ended.
+    d.run("view.own", "");
+    d.e.close();
+    let mut e = Drive::begin(std::mem::replace(&mut d._support, tempfile::tempdir().unwrap()));
+    let out = e.e.start(vec![], vec!["en".into()]);
+    e.take(out);
+    e.wait();
+    assert_eq!((e.state().own, e.log().len()), (true, 4));
+}
+
+#[test]
+fn own_commits_of_all() {
+    let p = Place::new();
+    let app = p.nested();
+    let tool = app.join("tool");
+    git(&tool, &["checkout", "-q", "-b", "side"]);
+    put(&tool.join("side.txt"), "one\n");
+    git(&tool, &["add", "-A"]);
+    git(&tool, &["commit", "-q", "-m", "On the side"]);
+    git(&tool, &["checkout", "-q", "main"]);
+    let mut d = Drive::open(&app);
+    d.run("go.all", "");
+    d.run("go.history", "");
+    let n = d.log().len();
+    assert!(d.log().contains(&"On the side".to_string()));
+    d.run("view.own", "");
+    assert_eq!((d.log().len(), d.log().contains(&"On the side".to_string()), d.state().of.as_str()), (n - 1, false, ""));
+}
+
+#[test]
 fn palette_and_menus() {
     let p = Place::new();
     let app = p.nested();

@@ -155,7 +155,16 @@ pub struct History {
     pub picked: Vec<u32>,
     pub anchor: u32,
     /// A commit to go to when it comes.
-    pub seek: Option<Oid>,
+    pub seek: Option<Seek>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Seek {
+    pub oid: Oid,
+    /// None when somebody asked for it: if it isn't among the branch's own
+    /// commits, all are shown. When it was only picked before, its time: one
+    /// near it does as well.
+    pub near: Option<i64>,
 }
 
 impl History {
@@ -251,6 +260,8 @@ pub struct Win {
     pub without: HashSet<u32>,
 
     pub history: History,
+    /// The history is only of what was made on the branch itself.
+    pub own: bool,
 
     pub page: Option<Arc<Page>>,
     pub page_token: u32,
@@ -387,6 +398,7 @@ pub struct KeptWin {
     pub frame: String,
     pub no_sidebar: bool,
     pub history: bool,
+    pub own: bool,
     pub folded: Vec<String>,
     /// By the folder of the repository; empty is for all.
     pub drafts: Vec<(PathBuf, String)>,

@@ -29,6 +29,7 @@ View
 	Changes | go.changes | cmd+1
 	History | go.history | cmd+2
 	Reflog | go.reflog | cmd+3
+	This Branch Only | view.own | alt+cmd+2
 	-
 	All Repositories | go.all | cmd+0
 	Next Repository | go.next | alt+cmd+down

@@ -118,6 +118,13 @@ fn refs_and_history() {
     assert_eq!((l.parents(0).len(), l.whole, l.segs(0).len()), (2, true, 2));
     let some = log::read(&d, &log::Spec::default(), 2, &GO).unwrap();
     assert!(!some.whole && some.oids == l.oids[..2]);
+    // The branch itself: the merge stays and has both its parents, but one line.
+    let own = log::read(&d, &log::Spec { own: true, ..Default::default() }, 0, &GO).unwrap();
+    assert_eq!((0..own.len()).map(|i| own.subject(i)).collect::<Vec<_>>(), ["Together", "On main", "First"]);
+    assert_eq!((own.parents(0).len(), own.segs(0).len(), own.own, l.own), (2, 1, true, false));
+    assert!(own.dots.iter().all(|x| x.lane == 0));
+    let topic = log::read(&d, &log::Spec { revs: vec!["topic/one".into()], own: true, ..Default::default() }, 0, &GO).unwrap();
+    assert_eq!((topic.len(), topic.subject(0)), (2, "On a branch"));
     let file = log::read(&d, &log::Spec { file: "b".into(), ..Default::default() }, 0, &GO).unwrap();
     assert_eq!((file.len(), file.subject(0)), (1, "On a branch"));
     let c = detail::commit(&d, &l.oids[0].to_string()).unwrap();
@@ -129,6 +136,7 @@ fn refs_and_history() {
     std::fs::create_dir(&e).unwrap();
     git(&e, &["init", "-q"]);
     assert!(log::read(&e, &log::Spec::default(), 0, &GO).unwrap().is_empty());
+    assert!(log::read(&e, &log::Spec { own: true, ..Default::default() }, 0, &GO).unwrap().is_empty());
     let s = status::read(&e, &e.join(".git")).unwrap();
     assert!(s.head.is_none() && s.branch.as_deref() == Some("main"));
 }

@@ -5,7 +5,7 @@ import Islands
 final class ListPanel: Area {
     private let id: UInt32
     private let grip = Grip(), title = Label(.rowStrong), detail = Label(.small, \.dim)
-    let sideButton: BarButton, findButton: BarButton
+    let sideButton: BarButton, ownButton: BarButton, findButton: BarButton
     let field: Field
     private let notice: NoticeView
     let rows = Rows(takesKeys: true)
@@ -25,13 +25,14 @@ final class ListPanel: Area {
     init(_ id: UInt32) {
         self.id = id
         sideButton = BarButton("sidebar.left", L("Sidebar")) { App.shared.send("view.sidebar", in: id) }
+        ownButton = BarButton("line.3.horizontal.decrease", L("Show This Branch Only")) { App.shared.send("view.own", in: id) }
         findButton = BarButton("magnifyingglass", L("Find"))
         field = Field(L("Find"), icon: "magnifyingglass")
         notice = NoticeView(id)
         draft = DraftView(id)
         super.init()
         layer?.masksToBounds = true
-        for v in [rows, empty, draft, notice, field, grip, title, detail, sideButton, findButton] as [NSView] { addSubview(v) }
+        for v in [rows, empty, draft, notice, field, grip, title, detail, sideButton, ownButton, findButton] as [NSView] { addSubview(v) }
         findButton.press = { [weak self] in self?.find(nil) }
         empty.alignment = .center
         rows.inset = Island.Row.inset
@@ -80,14 +81,18 @@ final class ListPanel: Area {
         if !field.isEdited || text.isEmpty, field.text != text { field.text = text }
         if !text.isEmpty, !finding { finding = true }
         sideButton.toolTip = s.sidebar ? L("Hide Sidebar") : L("Show Sidebar")
+        ownButton.isOn = s.own
+        let own = s.own ? L("Show Merged Commits Too") : L("Show This Branch Only")
+        if ownButton.toolTip != own { ownButton.toolTip = own; ownButton.setAccessibilityLabel(own) }
         rows.rowHeight = isLog ? Island.Row.tall : Island.Row.height
         rows.top = 0
-        let moved = notice.show(s.notice) || old?.place != s.place
+        let moved = notice.show(s.notice) || old?.place != s.place || old?.canOwn != s.canOwn
         let grew = draft.show(s.draft, on: s.place == "changes" && s.id != 0, animated: animated)
         if stamp != s.listStamp || other {
             stamp = s.listStamp
             (files, log) = ([], [])
-            if other { lanes = 1; rows.toTop() }
+            if other || old?.straight != s.straight { lanes = 1 }
+            if other { rows.toTop() }
             // Another list isn't the old one with rows that moved.
             rows.show(Int(s.listLen), animated: animated && !other)
             if animated, other { Motion.cross(rows.page.layer) }
@@ -116,7 +121,7 @@ final class ListPanel: Area {
 
     override func layout() { super.layout(); place() }
     private func names() {
-        let by = Island.Window.barTop, x = lead + Island.Button.step + 4, end = bounds.width - Island.Button.edge - Island.Button.step - 4
+        let by = Island.Window.barTop, x = lead + Island.Button.step + 4, end = bounds.width - Island.Button.edge - Island.Button.step * (state?.canOwn == true ? 2 : 1) - 4
         let th = title.intrinsicContentSize.height, tw = min(title.wide, max(end - x, 0))
         title.frame = CGRect(x: x, y: by + ((Island.Button.height - th) / 2).rounded(), width: tw, height: th)
         let dh = detail.intrinsicContentSize.height, dx = x + tw + 8
@@ -129,6 +134,9 @@ final class ListPanel: Area {
         grip.frame = CGRect(x: 0, y: 0, width: w, height: Island.Window.bar)
         sideButton.frame = CGRect(x: lead, y: by, width: Island.Button.width, height: Island.Button.height)
         findButton.frame = CGRect(x: w - Island.Button.edge - Island.Button.width, y: by, width: Island.Button.width, height: Island.Button.height)
+        ownButton.frame = findButton.frame.offsetBy(dx: -Island.Button.step, dy: 0)
+        ownButton.alphaValue = state?.canOwn == true ? 1 : 0
+        ownButton.isHidden = state?.canOwn != true
         names()
         var y = Island.Window.bar
         field.frame = CGRect(x: Island.Find.inset, y: y, width: w - Island.Find.inset * 2, height: Island.Button.height)
@@ -158,8 +166,7 @@ final class ListPanel: Area {
         if isLog {
             log = App.shared.core.log(id: id, from: UInt32(a), to: UInt32(b))
             let most = log.lazy.flatMap(\.segs).map { Int($0.lane) + 1 }.max() ?? (log.contains { $0.lane > 0 } ? 2 : 1)
-            let new = max(lanes, min(most, ListPanel.mostLanes))
-            if new != lanes { lanes = new; DispatchQueue.main.async { MainActor.assumeIsolated { self.rows.repaint() } } }
+            lanes = max(lanes, min(most, ListPanel.mostLanes))
         } else {
             files = App.shared.core.files(id: id, from: UInt32(a), to: UInt32(b))
         }
@@ -169,7 +176,8 @@ final class ListPanel: Area {
     func file(_ i: Int) -> FileRow? { i >= from && i - from < files.count ? files[i - from] : nil }
     func commit(_ i: Int) -> LogRow? { i >= from && i - from < log.count ? log[i - from] : nil }
     private func name(_ i: Int) -> String { isLog ? commit(i)?.oid ?? "" : file(i).map { "\($0.repo) \($0.path)" } ?? "" }
-    private func mark(_ i: Int) -> Int { isLog ? commit(i)?.hashValue ?? 0 : file(i)?.hashValue ?? 0 }
+    /// The text of a commit begins after the lines, so their number counts.
+    private func mark(_ i: Int) -> Int { isLog ? (commit(i)?.hashValue ?? 0) &+ lanes : file(i)?.hashValue ?? 0 }
 
     private func says(_ i: Int) -> (String, String) {
         if isLog { return commit(i).map { ($0.subject, "\($0.author), \(Look.now.time($0.time))") } ?? ("", "") }

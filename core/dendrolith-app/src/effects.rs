@@ -102,7 +102,7 @@ pub enum AskOp {
     Pins { dir: PathBuf, subs: Vec<(u32, String, PathBuf)> },
     Log { dir: PathBuf, spec: Spec, most: usize, stop: Arc<AtomicBool> },
     /// The histories of several repositories as one.
-    Logs { dirs: Vec<(u32, PathBuf)>, most: usize, stop: Arc<AtomicBool> },
+    Logs { dirs: Vec<(u32, PathBuf)>, own: bool, most: usize, stop: Arc<AtomicBool> },
     Local { files: Vec<Local>, how: How, stop: Arc<AtomicBool> },
     /// A commit, or all between two.
     Commit { dir: PathBuf, from: Option<String>, rev: String, file: Option<String>, how: How, stop: Arc<AtomicBool> },

@@ -164,6 +164,8 @@ pub fn ask_log(m: &mut Model, window: u32) -> Cmd {
     w.history.token += 1;
     w.history.loading = true;
     let (token, stop) = (w.history.token, w.log_stop.clone());
+    let own = w.own && spec.is_whole();
+    let spec = Spec { own, ..spec };
     let on = move |out| Event::Log { window, token, out };
     match w.at {
         At::One(id) => {
@@ -174,7 +176,7 @@ pub fn ask_log(m: &mut Model, window: u32) -> Cmd {
         }
         At::All => {
             let dirs: Vec<_> = w.shown().iter().filter(|r| r.status.as_ref().is_none_or(|s| !s.head.is_none())).map(|r| (r.id, r.path.clone())).collect();
-            both(ask_git(AskOp::Logs { dirs: dirs.clone(), most: 60, stop: stop.clone() }, on), ask_git(AskOp::Logs { dirs, most: 0, stop }, on))
+            both(ask_git(AskOp::Logs { dirs: dirs.clone(), own, most: 60, stop: stop.clone() }, on), ask_git(AskOp::Logs { dirs, own, most: 0, stop }, on))
         }
     }
 }
@@ -328,7 +330,7 @@ fn goes(m: &mut Model, window: u32, id: &str, arg: &str) -> Cmd {
         "go.commit" => match (first, Oid::parse(&rest)) {
             (Some(r), Some(o)) => {
                 let w = m.win_mut(window).expect("it is there");
-                w.history.seek = Some(o);
+                w.history.seek = Some(Seek { oid: o, near: None });
                 w.history.query.clear();
                 let place = Place::History(Spec::default());
                 if (w.at, &w.place) == (At::One(r), &place) {
@@ -859,6 +861,17 @@ fn views(m: &mut Model, window: u32, id: &str, arg: &str) -> Cmd {
             w.sidebar = !w.sidebar;
             both(keep(m), render())
         }
+        // Only what was made on the branch itself, or what merges brought too.
+        "view.own" => {
+            if !matches!(&w.place, Place::History(s) if s.is_whole()) {
+                return done();
+            }
+            w.own = !w.own;
+            let h = &mut w.history;
+            let last = h.picked.last().and_then(|i| h.log.as_ref().map(|l| (l, *i as usize))).filter(|(l, i)| *i < l.len());
+            h.seek = h.seek.or(last.map(|(l, i)| Seek { oid: l.oids[i], near: Some(l.times[i]) }));
+            all([ask_log(m, window), keep(m), render()])
+        }
         "view.refresh" => {
             let all_: Vec<u32> = w.repos.iter().filter(|r| r.is_real()).map(|r| r.id).collect();
             let out = all(all_.into_iter().map(|r| both(ask_status(m, r), ask_refs(m, r))).collect::<Vec<_>>());
@@ -932,6 +945,7 @@ pub fn state(m: &Model, window: u32, id: &str) -> (bool, bool, String) {
             (u.is_some(), false, u.map(|u| tf("Undo {}", &[&u.title])).unwrap_or_default())
         }
         "view.sidebar" => (is_open, false, if w.sidebar { t("Hide Sidebar") } else { t("Show Sidebar") }),
+        "view.own" => (is_open && matches!(&w.place, Place::History(s) if s.is_whole()), w.own, String::new()),
         "go.changes" => (is_open, w.place == Place::Changes, String::new()),
         "go.history" => (is_open, matches!(&w.place, Place::History(s) if !s.reflog), String::new()),
         "go.reflog" => (is_open, matches!(&w.place, Place::History(s) if s.reflog), String::new()),

@@ -13,6 +13,7 @@
 - **All repositories in one window.** Open one, and its submodules, nested repositories and working copies are there as a tree. So are all the repositories of a folder.
 - **One message, one commit in each.** What is staged is committed from the innermost repository up, and each parent gets the new commits of its submodules.
 - **Submodules that aren't in the way.** Dendrolith says when one isn't where its parent wants it and gets it onto its branch before you commit. Pushing begins with the innermost.
+- **This branch only.** ⌥⌘2 leaves in the history what was committed to the branch itself, and hides what merges brought.
 - **60,000 commits in 0.3 s**, and the next one in 3 ms.
 - **⌥⌘Z** takes back a commit, a merge, a deleted branch, a discarded change.
 - **⌘K finds any command**, ⇧⌘O any repository.

@@ -331,6 +331,23 @@ import Islands
 
     // MARK: history
 
+    /// Where the texts of the rows on the screen begin, as they are drawn,
+    /// when there is one line beside them.
+    private static func edges() -> [CGFloat] {
+        let r = list.rows
+        guard let b = r.picture(2).representations.first as? NSBitmapImageRep else { return [] }
+        // The rows have no ground of their own: as if they lay on white.
+        func light(_ x: Int, _ y: Int) -> CGFloat {
+            guard let c = b.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return 1 }
+            return 1 - c.alphaComponent * (1 - c.brightnessComponent)
+        }
+        let from = Int(Island.Row.text + 9) * 2, up = r.scroll.contentView.bounds.minY
+        return r.visible.dropLast().compactMap { i in
+            let top = Int(r.y(i) - up + Island.Row.firstTop) * 2, ys = top..<top + Int(Island.Row.firstHeight) * 2
+            return (from..<from + 120).first { x in ys.contains { abs(light(x, $0) - light(from, $0)) > 0.3 } }.map { CGFloat($0) / 2 }
+        }
+    }
+
     static func history() async {
         await T.key("cmd+2")
         await T.idle()
@@ -360,6 +377,23 @@ import Islands
         await T.key("esc")
         await T.idle()
         T.check(log.count > 15, "all again")
+        // Only what was made on the branch itself.
+        let every = log.count
+        T.check(list.ownButton.isHidden == false && !list.ownButton.isOn, "a button for one branch")
+        await T.press(list.rows, commit("Cover the trees when it freezes"))
+        await T.idle()
+        await T.click(list.ownButton)
+        await T.idle()
+        T.check(log.count < every && commit("How cold is too cold") < 0 && commit("Ladders for the tall trees") < 0, "what others brought is hidden", "\(log.count) of \(every)")
+        T.check(log.allSatisfy { $0.lane == 0 && $0.segs.count <= 2 }, "one line")
+        T.check(list.ownButton.isOn && s.of == "main", "it says of which branch", s.of)
+        T.equal(s.page.head.title, "Merge branch 'feature/frost'", "the merge instead of what it brought")
+        await picture("own")
+        T.check(edges().count > 5 && edges().max()! - edges().min()! < 4, "texts begin under each other", "\(edges())")
+        await T.key("alt+cmd+2")
+        await T.idle()
+        T.equal(log.count, every, "and all again")
+        T.equal(s.page.head.title, "Merge branch 'feature/frost'", "the same one is picked")
         // One file, and who wrote its lines.
         await T.key("cmd+1")
         await T.idle()
@@ -374,6 +408,7 @@ import Islands
         await T.idle()
         T.check(s.place == "history" && s.of.contains("harvest.rs"), "the history of one file", s.of)
         T.equal(log.count, 1, "it was changed once")
+        T.check(list.ownButton.isHidden, "a file has no such button")
         await T.key("cmd+3")
         await T.idle()
         T.check(log.count > 5, "the reflog")
@@ -920,6 +955,10 @@ import Islands
             var t: [Double] = []
             for _ in 0..<60 { let e = T.event("down", in: T.w.window); t.append(took { T.w.window.sendEvent(e) }); await T.settle(frame) }
             say("the next commit", t)
+            let every = s.listLen
+            await until("only what the branch did itself", { s.straight && s.listLen < every && s.listLen > 400 && !s.loading }) { T.app.send("view.own", in: T.w.id) }
+            T.note("  \(s.listLen) commits")
+            await until("and everything again", { !s.straight && s.listLen == every && !s.loading }) { T.app.send("view.own", in: T.w.id) }
             await until("a commit of 1,500 files", { s.page.rows > 10_000 }) { T.app.send("log.select", "1", in: T.w.id) }
             await scrolling("its changes", page.scroll)
             await until("30,000 commits with a word are found", { s.listLen < 30_000 && s.listLen > 1000 && !s.loading }) { T.app.send("log.search", "pears", in: T.w.id) }

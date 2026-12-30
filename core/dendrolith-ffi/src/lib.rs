@@ -133,6 +133,9 @@ pub struct WindowState {
     pub empty: String,
     pub loading: bool,
     pub of: String,
+    pub can_own: bool,
+    pub own: bool,
+    pub straight: bool,
 
     pub side_stamp: u64,
     pub list_stamp: u64,

@@ -288,6 +288,7 @@ fn start(m: &mut Model, s: Start) -> Cmd {
             let id = new_window(m, w.frame.clone());
             let win = m.win_mut(id).expect("it was just made");
             win.sidebar = !w.no_sidebar;
+            win.own = w.own;
             win.folded = w.folded.into_iter().collect();
             if w.history {
                 win.place = Place::History(Spec::default());
@@ -328,6 +329,7 @@ fn kept(m: &Model) -> String {
             frame: w.frame.clone(),
             no_sidebar: !w.sidebar,
             history: matches!(w.place, Place::History(_)),
+            own: w.own,
             folded: {
                 let mut f: Vec<String> = w.folded.iter().cloned().collect();
                 f.sort();
@@ -732,14 +734,22 @@ fn log(m: &mut Model, window: u32, token: u32, out: Told) -> Cmd {
     h.search();
     w.list_stamp += 1;
     let mut go = done();
-    if let Some(o) = w.history.seek {
+    if let Some(s) = w.history.seek {
         let l = w.history.log.as_ref().expect("it was just set");
-        match l.find(o) {
+        // In place of a commit that came with a merge, the first one after it:
+        // that merge, or not far from it.
+        let near = || s.near.filter(|_| l.whole).and_then(|t| l.times.iter().rposition(|x| *x >= t));
+        match l.find(s.oid).or_else(near) {
             Some(i) => {
                 (w.history.picked, w.history.anchor, w.history.seek) = (vec![i as u32], i as u32, None);
                 w.show_stamp += 1;
                 go = run::show_page(m, window);
                 return both(go, render());
+            }
+            // It came with a merge.
+            None if l.whole && l.own && s.near.is_none() => {
+                w.own = false;
+                return all([run::ask_log(m, window), keep(m), render()]);
             }
             None if l.whole => w.history.seek = None,
             None => return render(),

@@ -139,6 +139,11 @@ pub struct WindowState {
     pub loading: bool,
     /// What the history is of, when it isn't of everything.
     pub of: String,
+    /// Whether it can be of one branch's own commits only, and whether it is.
+    pub can_own: bool,
+    pub own: bool,
+    /// The rows that are there now have one line beside them.
+    pub straight: bool,
 
     pub side_stamp: u64,
     pub list_stamp: u64,
@@ -487,7 +492,10 @@ pub fn window(m: &Model, id: u32) -> Option<WindowState> {
             if w.history.is_empty() && (!w.history.loading || w.history.log.as_ref().is_some_and(|l| l.whole)) {
                 s.empty = if !w.history.error.is_empty() && shown.iter().any(|r| r.status.as_ref().is_some_and(|s| !s.head.is_none())) { w.history.error.clone() } else if w.history.query.is_empty() { t("There are no commits yet") } else { t("Nothing is found") };
             }
-            s.of = if spec.reflog { t("Reflog") } else if !spec.file.is_empty() { spec.file.clone() } else if !spec.code.is_empty() { format!("“{}”", spec.code) } else { spec.revs.join(" ") };
+            s.can_own = spec.is_whole();
+            s.own = w.own && s.can_own;
+            s.straight = w.history.log.as_ref().is_some_and(|l| l.own);
+            s.of = if spec.reflog { t("Reflog") } else if !spec.file.is_empty() { spec.file.clone() } else if !spec.code.is_empty() { format!("“{}”", spec.code) } else if spec.revs.is_empty() && s.own { s.branch.clone() } else { spec.revs.join(" ") };
             s.show_row = w.history.picked.last().and_then(|p| w.history.row(*p)).map_or(-1, |r| r as i64);
             "history"
         }
@@ -792,7 +800,8 @@ pub fn log(m: &Model, id: u32, from: usize, to: usize) -> Vec<LogRow> {
                 segs: if lines { l.segs(i).iter().map(|s| SegView { way: match s.way { Way::Past => 0, Way::Into => 1, Way::Out => 2 }, lane: s.lane, color: s.color }).collect() } else { vec![] },
                 chips: r.and_then(|r| r.chips.get(&oid)).map(|c| chips(c)).unwrap_or_default(),
                 picked: h.picked.contains(&(i as u32)),
-                merge: l.parents(i).len() > 1,
+                // Where merges are what a branch is made of, they aren't quieter.
+                merge: l.parents(i).len() > 1 && !l.own,
                 fresh: r.is_some_and(|r| r.fresh.contains(&oid) && r.refs.as_ref().is_some_and(|f| !f.remotes.is_empty())),
                 head: r.and_then(|r| r.status.as_ref()).is_some_and(|s| s.head == oid),
                 repo: if w.at == At::All { r.map(|r| r.name.clone()).unwrap_or_default() } else { String::new() },

@@ -19,6 +19,9 @@ pub struct Spec {
     pub code: String,
     /// Where the head has been.
     pub reflog: bool,
+    /// Only commits made on the branch itself: what merges brought in is left
+    /// out. Without names it is the current branch.
+    pub own: bool,
 }
 
 impl Spec {
@@ -45,6 +48,8 @@ pub struct Log {
     pub whole: bool,
     /// In a merged history: the repository of each row.
     pub from: Vec<u32>,
+    /// Only what was made on the branch itself.
+    pub own: bool,
 }
 
 impl Log {
@@ -102,6 +107,7 @@ impl Log {
             out.log.from.push(*repo);
         }
         out.log.whole = all.iter().all(|(_, l)| l.whole);
+        out.log.own = all.iter().any(|(_, l)| l.own);
         out.log
     }
 }
@@ -140,7 +146,10 @@ impl Reader {
     fn put(&mut self, o: Oid, parents: &[Oid], time: i64, name: &str, mail: &str, subject: &str) {
         let l = &mut self.log;
         if let Some(g) = &mut self.graph {
-            l.dots.push(g.add(o, parents, &mut l.segs));
+            // No line goes to what isn't shown. The commit itself keeps all
+            // its parents: what rewrites commits looks for merges there.
+            let to = if l.own { &parents[..parents.len().min(1)] } else { parents };
+            l.dots.push(g.add(o, to, &mut l.segs));
             l.seg_ends.push(l.segs.len() as u32);
         }
         l.oids.push(o);
@@ -215,6 +224,9 @@ pub fn read(dir: &Path, spec: &Spec, most: usize, stop: &AtomicBool) -> Result<L
     if spec.reflog {
         a.push("-g");
     }
+    if spec.own {
+        a.push("--first-parent");
+    }
     let code = format!("-S{}", spec.code);
     if !spec.code.is_empty() {
         a.push(&code);
@@ -222,7 +234,9 @@ pub fn read(dir: &Path, spec: &Spec, most: usize, stop: &AtomicBool) -> Result<L
     if !spec.file.is_empty() {
         a.push("--follow");
     }
-    if spec.revs.is_empty() && !spec.reflog {
+    if spec.revs.is_empty() && spec.own {
+        a.push("HEAD");
+    } else if spec.revs.is_empty() && !spec.reflog {
         // The stash is a commit too, but nobody means it by history.
         a.extend(["--exclude=refs/stash", "--exclude=refs/notes/*", "--all", "HEAD"]);
     } else {
@@ -233,6 +247,7 @@ pub fn read(dir: &Path, spec: &Spec, most: usize, stop: &AtomicBool) -> Result<L
         a.push(&spec.file);
     }
     let mut r = Reader { graph: spec.is_whole().then(Graph::default), ..Reader::default() };
+    r.log.own = spec.own;
     if spec.reflog {
         r.seen = Some(Default::default());
     }
@@ -243,7 +258,7 @@ pub fn read(dir: &Path, spec: &Spec, most: usize, stop: &AtomicBool) -> Result<L
     if let Err(e) = res {
         // Nothing has been committed yet.
         if e.contains("does not have any commits") || e.contains("bad revision 'HEAD'") || e.contains("ambiguous argument 'HEAD'") {
-            return Ok(Log { whole: true, ..Log::default() });
+            return Ok(Log { whole: true, own: spec.own, ..Log::default() });
         }
         return Err(e);
     }
