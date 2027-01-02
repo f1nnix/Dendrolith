@@ -20,7 +20,7 @@
 
 ## Install
 
-macOS 26 on Apple silicon, Xcode, Rust and Git.
+Take the `.dmg` from the [releases](https://github.com/f1nnix/Dendrolith/releases): macOS 26 on Apple silicon, signed and notarized by Apple. To build it yourself you need Xcode, Rust and Git:
 
 ```sh
 macos/bundle.sh --release
