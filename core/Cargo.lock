@@ -300,7 +300,7 @@ dependencies = [
 
 [[package]]
 name = "dendrolith-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crux_core",
  "dendrolith-git",
@@ -311,7 +311,7 @@ dependencies = [
 
 [[package]]
 name = "dendrolith-ffi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "dendrolith-app",
  "dendrolith-runtime",
@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "dendrolith-git"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "memchr",
  "tempfile",
@@ -328,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "dendrolith-lang"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fancy-regex",
  "memchr",
@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "dendrolith-runtime"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crux_core",
  "dendrolith-app",
